@@ -1,0 +1,12 @@
+{
+  "rules": {
+    "schemaVersion": 1,
+    "id": "public-domain-catalog",
+    "host": "books.example",
+    "metadataSelectors": {
+      "title": "h1.book-title"
+    }
+  },
+  "pageUrl": "https://different.example/work/1",
+  "html": "<h1 class=\"book-title\">Example title</h1>"
+}

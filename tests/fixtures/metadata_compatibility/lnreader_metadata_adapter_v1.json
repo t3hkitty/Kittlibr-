@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "lnreader-example-catalog",
+  "name": "Example LNReader catalog",
+  "role": "metadata_source",
+  "permittedHosts": [
+    "books.example"
+  ],
+  "supportedFields": [
+    "title",
+    "author",
+    "description",
+    "cover",
+    "language",
+    "identifier"
+  ],
+  "capabilities": [
+    "metadata_lookup"
+  ]
+}

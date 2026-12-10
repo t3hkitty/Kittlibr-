@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "lnreader-invalid-host",
+  "name": "Invalid host adapter",
+  "role": "metadata_source",
+  "permittedHosts": [
+    "https://books.example/path"
+  ],
+  "supportedFields": [
+    "title"
+  ],
+  "capabilities": [
+    "metadata_lookup"
+  ]
+}

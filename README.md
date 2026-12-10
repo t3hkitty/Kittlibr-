@@ -12,7 +12,10 @@ Kittlibr is a cross-platform reading, library management, and story discovery su
 - **Modular Extension Roles**: Keep metadata sources, web metadata scrapers, file-download providers, and acquisition/reader handoffs separate.
 
 For per-component language choices and coding conventions, see the [Kittlibr development guidelines](docs/DEVELOPMENT_GUIDELINES.md).
+
 For the supported WebToEpub and LNReader metadata contracts, see [metadata extension compatibility](docs/METADATA_EXTENSION_COMPATIBILITY.md).
+
+For the locked milestone roadmap, testing strategy, and human testing playbook, see the [metadata discovery plan](docs/METADATA_DISCOVERY_PLAN.md).
 
 ---
 

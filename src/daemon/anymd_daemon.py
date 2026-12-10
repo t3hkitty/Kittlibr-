@@ -17,6 +17,7 @@ import sys
 import tempfile
 import hashlib
 import json
+import threading
 
 try:
     import xxhash
@@ -96,6 +97,7 @@ except Exception as e:
 class AnyMDEngine:
     def __init__(self, vault_root: Path):
         self.vault_root = vault_root
+        self._metadata_record_lock = threading.RLock()
 
     def compute_xxhash(self, file_path: Path) -> str:
         if xxhash is not None:
@@ -176,6 +178,44 @@ class AnyMDEngine:
             print(f"[AnyMD] Error reading sidecar {file_path}: {e}")
         return None
 
+    def metadata_record_path(self, record_id: str) -> Path:
+        if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}", record_id):
+            raise ValueError("Invalid metadata record id.")
+        root = self.vault_root.resolve()
+        record_dir = root / ".anymd" / "metadata_records"
+        record_dir.mkdir(parents=True, exist_ok=True)
+        resolved_dir = record_dir.resolve()
+        if root != resolved_dir and root not in resolved_dir.parents:
+            raise ValueError("Metadata record directory must stay inside the AnyMD vault.")
+        return resolved_dir / f"{record_id}.md"
+
+    def write_metadata_record(self, record_id: str, record: Dict[str, Any]) -> Path:
+        if not isinstance(record, dict):
+            raise ValueError("Metadata record must be an object.")
+        if len(json.dumps(record, ensure_ascii=False)) > 256_000:
+            raise ValueError("Metadata record exceeds the 256 KB limit.")
+        candidates = record.get("metadata_candidates") or []
+        if not isinstance(candidates, list) or any(
+            not isinstance(candidate, dict) for candidate in candidates
+        ):
+            raise ValueError("metadata_candidates must be a list of objects.")
+        path = self.metadata_record_path(record_id)
+        data = {
+            "record_type": "discovery_metadata",
+            "record_id": record_id,
+            "file_identity": record.get("file_identity") or {},
+            "verified_metadata": record.get("verified_metadata") or {},
+            "metadata_candidates": record.get("metadata_candidates") or [],
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        }
+        with self._metadata_record_lock:
+            self.atomic_write_yaml(path, data)
+        return path
+
+    def read_metadata_record(self, record_id: str) -> Optional[Dict[str, Any]]:
+        path = self.metadata_record_path(record_id)
+        return self.read_sidecar(path)
+
     def scan_all_sidecars(self) -> List[Dict[str, Any]]:
         records = []
         if not self.vault_root.exists():
@@ -243,6 +283,12 @@ class WriteSidecarRequest(BaseModel):
 class QueryRequest(BaseModel):
     query: str
     limit: Optional[int] = 100
+
+
+class MetadataRecordRequest(BaseModel):
+    file_identity: Dict[str, Any] = Field(default_factory=dict)
+    verified_metadata: Dict[str, Any] = Field(default_factory=dict)
+    metadata_candidates: List[Dict[str, Any]] = Field(default_factory=list, max_length=100)
 
 
 @app.get("/")
@@ -397,6 +443,30 @@ def get_catalog_shards():
 def get_all_records():
     records = engine.scan_all_sidecars()
     return {"total": len(records), "records": records}
+
+
+@app.get("/api/metadata/records/{record_id}")
+def get_metadata_record(record_id: str):
+    try:
+        record = engine.read_metadata_record(record_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    if record is None:
+        raise HTTPException(status_code=404, detail="Metadata record not found.")
+    return {"success": True, "record": record}
+
+
+@app.post("/api/metadata/records/{record_id}")
+def save_metadata_record(record_id: str, req: MetadataRecordRequest):
+    try:
+        record_path = engine.write_metadata_record(record_id, req.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except (TypeError, OverflowError) as exc:
+        raise HTTPException(status_code=400, detail="Metadata record contains unsupported values.") from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="Metadata record could not be saved.") from exc
+    return {"success": True, "record_id": record_id, "sidecar_path": str(record_path)}
 
 
 @app.post("/api/sidecar/write")

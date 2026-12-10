@@ -104,6 +104,15 @@
             align-items: center;
             gap: 0.5rem;
             cursor: pointer;
+            text-decoration: none;
+        }
+        a:focus-visible,
+        button:focus-visible,
+        input:focus-visible,
+        select:focus-visible,
+        textarea:focus-visible {
+            outline: 3px solid currentColor;
+            outline-offset: 2px;
         }
         nav {
             display: flex;
@@ -133,8 +142,67 @@
             margin: 0 auto;
             width: 100%;
         }
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+        .skip-link {
+            position: absolute;
+            left: -10000px;
+            top: 0;
+            z-index: 2000;
+            padding: 0.75rem 1rem;
+            background: var(--surface-color);
+            color: var(--text-color);
+        }
+        .skip-link:focus {
+            left: 1rem;
+            top: 1rem;
+        }
         .view-section { display: none; }
         .view-section.active { display: block; }
+        .extension-role-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin: 0.75rem 0 1.5rem;
+        }
+        .repo-list-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.8rem;
+            background: var(--surface-color);
+            padding: 0.35rem 0.65rem;
+            border-radius: 6px;
+            border: 1px solid var(--surface-variant);
+        }
+        .repo-list-row code {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 440px;
+        }
+        .candidate-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+        }
+        #file-identification-results,
+        #discovery-confirmed-entries {
+            display: grid;
+            gap: 0.75rem;
+            margin-top: 0.75rem;
+        }
         
         .toolbar {
             display: flex;
@@ -603,22 +671,24 @@
 </head>
 <body>
 
+<a class="skip-link" href="#main-content">Skip to main content</a>
 <header>
-    <div class="logo" onclick="switchTab('library')">
+    <a class="logo" href="#main-content" onclick="switchTab('library'); return false;" aria-label="Kittlibr home">
         📚 Kittlibr Web
-    </div>
+    </a>
     <nav>
-        <button class="nav-btn active" onclick="switchTab('library')">Library</button>
-        <button class="nav-btn" onclick="switchTab('discovery')">Discovery</button>
-        <button class="nav-btn" onclick="switchTab('calibre')">LibrManage</button>
-        <button class="nav-btn" onclick="switchTab('stats')">📊 Stats</button>
-        <button class="nav-btn" onclick="switchTab('extensions')">Extensions</button>
-        <button class="nav-btn" onclick="switchTab('storage')">Storage & Sync</button>
-        <button class="nav-btn" onclick="switchTab('settings')">Settings</button>
+        <button type="button" class="nav-btn active" data-tab="library" aria-controls="tab-library" aria-current="page" onclick="switchTab('library')">Library</button>
+        <button type="button" class="nav-btn" data-tab="discovery" aria-controls="tab-discovery" onclick="switchTab('discovery')">Discovery</button>
+        <button type="button" class="nav-btn" data-tab="calibre" aria-controls="tab-calibre" onclick="switchTab('calibre')">LibrManage</button>
+        <button type="button" class="nav-btn" data-tab="stats" aria-controls="tab-stats" onclick="switchTab('stats')">📊 Stats</button>
+        <button type="button" class="nav-btn" data-tab="extensions" aria-controls="tab-extensions" onclick="switchTab('extensions')">Extensions</button>
+        <button type="button" class="nav-btn" data-tab="storage" aria-controls="tab-storage" onclick="switchTab('storage')">Storage & Sync</button>
+        <button type="button" class="nav-btn" data-tab="settings" aria-controls="tab-settings" onclick="switchTab('settings')">Settings</button>
     </nav>
 </header>
 
-<main>
+<main id="main-content" tabindex="-1">
+    <h1 id="active-view-heading" class="sr-only" tabindex="-1">Library</h1>
     <!-- 1. LIBRARY VIEW -->
     <section id="tab-library" class="view-section active">
         <!-- Dynamic Shelves Bar -->
@@ -645,14 +715,22 @@
                     <option value="carousel">Carousel</option>
                 </select>
 
-                <input type="file" id="local-book-picker" multiple accept=".epub,.md,.txt" style="display: none;" onchange="handleLocalFilesSelected(event)">
-                <input type="file" id="local-folder-picker" webkitdirectory directory multiple style="display: none;" onchange="handleLocalFilesSelected(event)">
+                <label class="sr-only" for="local-book-picker">Choose files to identify and import</label>
+                <input type="file" id="local-book-picker" multiple accept=".epub,.md,.txt,.pdf,.mobi,.azw,.azw3" aria-describedby="local-file-help" style="display: none;" onchange="handleLocalFilesSelected(event)">
+                <label class="sr-only" for="local-folder-picker">Choose a folder to identify and import files</label>
+                <input type="file" id="local-folder-picker" webkitdirectory directory multiple aria-describedby="local-file-help" style="display: none;" onchange="handleLocalFilesSelected(event)">
                 
-                <button class="btn" onclick="document.getElementById('local-book-picker').click()">+ Pick File(s)</button>
-                <button class="btn btn-outline" onclick="document.getElementById('local-folder-picker').click()">📁 Pick Folder</button>
-                <button class="btn btn-outline" onclick="openDynamicRuleModal()">⚙️ Dynamic Shelf</button>
+                <button type="button" class="btn" onclick="document.getElementById('local-book-picker').click()">+ Pick files to identify/import</button>
+                <button type="button" class="btn btn-outline" onclick="document.getElementById('local-folder-picker').click()">📁 Pick folder</button>
+                <button type="button" class="btn btn-outline" onclick="openDynamicRuleModal()">⚙️ Dynamic Shelf</button>
             </div>
         </div>
+        <p id="local-file-help" class="form-help">Kittlibr checks file signatures and embedded metadata. EPUB, Markdown, and text files can be added to the reader; other recognized types are reported without being imported.</p>
+        <p id="file-import-status" role="status" aria-live="polite" aria-atomic="true"></p>
+        <section aria-labelledby="file-identification-heading">
+            <h2 id="file-identification-heading">File identification results</h2>
+            <div id="file-identification-results"></div>
+        </section>
 
         <!-- Multi-select Action Bar -->
         <div id="batch-bar">
@@ -680,23 +758,63 @@
     <!-- 2. DISCOVERY & SUBSCRIPTIONS VIEW -->
     <section id="tab-discovery" class="view-section">
         <div class="card">
-            <div class="card-title">✨ Story Discovery & Subscriptions Hub</div>
-            <p style="color: var(--text-secondary); margin-bottom: 1rem;">Subscribe to metadata fields, authors, or genres to receive automatic alerts when new chapters or stories drop.</p>
+            <h2 class="card-title">Story Discovery & Metadata</h2>
+            <p style="color: var(--text-secondary); margin-bottom: 1rem;">Search an open metadata catalog. Results are candidates, not acquired books or confirmed facts; accepting a result records that you confirmed the metadata match.</p>
             
             <div style="display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;">
-                <input type="text" id="disc-author" class="form-control" style="flex: 1; min-width: 200px;" placeholder="Author name (e.g. Sing-Shong)">
-                <input type="text" id="disc-series" class="form-control" style="flex: 1; min-width: 200px;" placeholder="Series or Genre (e.g. Shadow Slave)">
-                <button class="btn" onclick="runOnlineSearch()">Search Online</button>
-                <button class="btn btn-outline" onclick="openAddSubscriptionModal()">+ Add Subscription</button>
+                <div class="form-group" style="flex: 1; min-width: 200px;">
+                    <label for="disc-author">Author (optional)</label>
+                    <input type="text" id="disc-author" class="form-control" placeholder="e.g. Octavia E. Butler" maxlength="160" autocomplete="name">
+                </div>
+                <div class="form-group" style="flex: 1; min-width: 200px;">
+                    <label for="disc-series">Title or series (optional)</label>
+                    <input type="text" id="disc-series" class="form-control" placeholder="e.g. Parable of the Sower" maxlength="160">
+                </div>
+                <button type="button" class="btn" onclick="runOnlineSearch()">Search Open Library</button>
+                <button type="button" class="btn btn-outline" onclick="openAddSubscriptionModal()">+ Add Subscription</button>
             </div>
-            
-            <div id="disc-results" style="margin-top: 1rem;"></div>
+            <p id="discovery-status" role="status" aria-live="polite" aria-atomic="true" tabindex="-1">Ready to search metadata.</p>
+            <p id="discovery-error" role="alert" aria-atomic="true"></p>
+            <div id="disc-results" aria-busy="false" style="margin-top: 1rem;"></div>
+            <h2>Confirmed discovery metadata</h2>
+            <div id="discovery-confirmed-entries"></div>
         </div>
 
         <div class="card">
-            <div class="card-title">📡 Active Metadata Field Subscriptions</div>
+            <h2 class="card-title">Active Metadata Field Subscriptions</h2>
             <div id="subscriptions-list" style="display: flex; flex-direction: column; gap: 0.75rem;">
                 <!-- Subscriptions populated via JS -->
+            </div>
+        </div>
+
+        <div class="card">
+            <h2 class="card-title">Permitted Source Tools</h2>
+            <p>These tools extract metadata only. Requests omit cookies and do not bypass verification or access controls.</p>
+            <div class="form-group">
+                <label for="opds-feed-file">Import an OPDS/Atom catalog feed file</label>
+                <input type="file" id="opds-feed-file" accept=".xml,.atom,.opds" aria-describedby="opds-help">
+                <small id="opds-help">Feed entries become metadata candidates. Acquisition links are not downloaded or opened automatically.</small>
+                <button type="button" class="btn btn-outline" onclick="importOpdsFeed()">Import OPDS metadata</button>
+            </div>
+            <div class="form-group">
+                <label for="metadata-rule-file">Import Kittlibr-compatible declarative WebToEpub/LNReader metadata rules</label>
+                <input type="file" id="metadata-rule-file" accept=".json" aria-describedby="metadata-rule-help">
+                <small id="metadata-rule-help">The supported JSON subset declares a source host and CSS selectors under metadataSelectors for title, author, description, cover, language, or identifier. Executable extension code and chapter extraction are unsupported.</small>
+                <button type="button" class="btn btn-outline" onclick="importMetadataRules()">Validate metadata rule</button>
+            </div>
+            <div class="form-group">
+                <label for="metadata-page-url">Permitted source page URL (required)</label>
+                <input type="url" id="metadata-page-url" class="form-control" placeholder="https://example.org/book/123" autocomplete="url" aria-describedby="metadata-page-help" required>
+                <small id="metadata-page-help">Live requests require the site to allow browser access; credentials are omitted and redirects refused. If CORS blocks access, choose a saved HTML page.</small>
+                <label for="metadata-page-html">Or select a saved HTML page</label>
+                <input type="file" id="metadata-page-html" accept=".html,.htm,text/html">
+                <div style="display: flex; align-items: flex-start; gap: 0.5rem;">
+                    <input type="checkbox" id="metadata-source-permission">
+                    <label for="metadata-source-permission">I have permission to request metadata from this site and accept its terms.</label>
+                </div>
+                <button type="button" class="btn" onclick="extractMetadataFromPermittedPage()">Extract metadata only</button>
+                <p id="metadata-rule-status" role="status" aria-live="polite" aria-atomic="true"></p>
+                <p id="metadata-rule-error" role="alert" aria-atomic="true"></p>
             </div>
         </div>
     </section>
@@ -745,16 +863,34 @@
     <!-- 4. EXTENSIONS VIEW -->
     <section id="tab-extensions" class="view-section">
         <div class="card">
-            <div class="card-title">🧩 Extension Manager & Repos</div>
-            <p style="color: var(--text-secondary); margin-bottom: 1rem;">Enable, add, configure, or import community extension manifests (`.json` / `.zip`).</p>
+            <h2 class="card-title">Extension Manager & Repositories</h2>
+            <p style="color: var(--text-secondary); margin-bottom: 1rem;">Extensions are grouped by their distinct role. Declarative metadata rules are supported; arbitrary executable scraper code is not.</p>
             
             <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem;">
-                <button class="btn" onclick="openAddExtensionModal()">+ Add Extension</button>
-                <button class="btn btn-outline" onclick="alert('Import package dialog opened')">Import (.json / .zip)</button>
+                <button type="button" class="btn" onclick="openAddExtensionModal()">+ Add Extension</button>
+                <button type="button" class="btn btn-outline" onclick="switchTab('discovery'); document.getElementById('metadata-rule-file').focus()">Import metadata rule</button>
             </div>
-
-            <div id="extensions-list" style="display: flex; flex-direction: column; gap: 1rem;">
-                <!-- Extensions populated via JS -->
+            <div id="extensions-list">
+                <section aria-labelledby="extensions-metadata-heading">
+                    <h3 id="extensions-metadata-heading">Metadata sources</h3>
+                    <div id="extensions-metadata_source" class="extension-role-list"></div>
+                </section>
+                <section aria-labelledby="extensions-scraper-heading">
+                    <h3 id="extensions-scraper-heading">Web metadata scrapers</h3>
+                    <div id="extensions-web_scraper" class="extension-role-list"></div>
+                </section>
+                <section aria-labelledby="extensions-download-heading">
+                    <h3 id="extensions-download-heading">File downloads</h3>
+                    <div id="extensions-file_download" class="extension-role-list"></div>
+                </section>
+                <section aria-labelledby="extensions-acquisition-heading">
+                    <h3 id="extensions-acquisition-heading">Acquisition and reader handoff</h3>
+                    <div id="extensions-acquisition" class="extension-role-list"></div>
+                </section>
+                <section aria-labelledby="extensions-general-heading">
+                    <h3 id="extensions-general-heading">General / legacy extensions</h3>
+                    <div id="extensions-general" class="extension-role-list"></div>
+                </section>
             </div>
         </div>
     </section>
@@ -1622,19 +1758,36 @@
     // Navigation Tab Switching
     function switchTab(tabId) {
         document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
-        document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.nav-btn').forEach(el => {
+            el.classList.remove('active');
+            el.removeAttribute('aria-current');
+        });
         const target = document.getElementById('tab-' + tabId);
         if (target) target.classList.add('active');
-        if (window.event && window.event.target && window.event.target.classList.contains('nav-btn')) {
-            window.event.target.classList.add('active');
-        } else {
-            const btn = document.querySelector(`button[onclick="switchTab('${tabId}')"]`);
-            if (btn) btn.classList.add('active');
+        const navButton = document.querySelector(`.nav-btn[data-tab="${tabId}"]`);
+        if (navButton) {
+            navButton.classList.add('active');
+            navButton.setAttribute('aria-current', 'page');
+        }
+        const heading = document.getElementById('active-view-heading');
+        const viewTitles = {
+            library: 'Library',
+            discovery: 'Discovery and metadata',
+            calibre: 'LibrManage',
+            stats: 'Reading statistics',
+            extensions: 'Extensions',
+            storage: 'Storage and sync',
+            settings: 'Settings'
+        };
+        if (heading) {
+            heading.textContent = viewTitles[tabId] || 'Kittlibr';
+            heading.focus();
         }
 
         if (tabId === 'stats') {
             renderReadingStats();
         }
+        if (tabId === 'extensions') renderExtensions();
     }
 
     // Reading Stats & Projections Engine
@@ -2357,50 +2510,418 @@
         alert(`Subscribed to '${fieldName}: ${queryValue}'!`);
     }
 
-    function runOnlineSearch() {
-        const author = document.getElementById('disc-author').value;
-        const series = document.getElementById('disc-series').value;
+    const LIBRMANAGE_API = 'http://127.0.0.1:5820';
+    const ANYMD_API = 'http://127.0.0.1:3050';
+    const DISCOVERY_RECORDS_KEY = 'kittlibr_discovery_records_v1';
+    const METADATA_RULES_KEY = 'kittlibr_metadata_rules_v1';
+    let pendingMetadataCandidates = [];
+    let savedDiscoveryRecords = [];
+    let activeMetadataRules = null;
+
+    function setDiscoveryMessage(message, isError = false) {
+        document.getElementById('discovery-error').textContent = isError ? message : '';
+        document.getElementById('discovery-status').textContent = isError ? '' : message;
+    }
+
+    async function postLocalJson(baseUrl, path, payload) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 15000);
+        try {
+            const response = await fetch(baseUrl + path, {
+                method: 'POST',
+                credentials: 'omit',
+                cache: 'no-store',
+                redirect: 'error',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+                signal: controller.signal
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || data.detail || `Request failed (${response.status}).`);
+            return data;
+        } finally {
+            clearTimeout(timeout);
+        }
+    }
+
+    function loadDiscoveryRecords() {
+        try {
+            const records = JSON.parse(localStorage.getItem(DISCOVERY_RECORDS_KEY) || '[]');
+            savedDiscoveryRecords = Array.isArray(records) ? records : [];
+        } catch (error) {
+            savedDiscoveryRecords = [];
+            console.warn('Could not load discovery metadata records:', error);
+        }
+        try {
+            activeMetadataRules = JSON.parse(localStorage.getItem(METADATA_RULES_KEY) || 'null');
+        } catch (error) {
+            activeMetadataRules = null;
+            console.warn('Could not load metadata rules:', error);
+        }
+        renderConfirmedMetadata();
+    }
+
+    async function makeStableRecordId(prefix, stableValue) {
+        const bytes = new TextEncoder().encode(stableValue);
+        if (window.crypto && window.crypto.subtle) {
+            const digest = new Uint8Array(await window.crypto.subtle.digest('SHA-256', bytes));
+            return prefix + '-' + Array.from(digest.slice(0, 16)).map(value => value.toString(16).padStart(2, '0')).join('');
+        }
+        let first = 2166136261;
+        let second = 2246822519;
+        for (const byte of bytes) {
+            first = Math.imul(first ^ byte, 16777619);
+            second = Math.imul(second ^ byte, 3266489917);
+        }
+        return `${prefix}-${(first >>> 0).toString(16)}${(second >>> 0).toString(16)}`;
+    }
+
+    async function makeMetadataRecordId(candidate) {
+        const stableValue = [
+            candidate.source || '',
+            candidate.source_id || '',
+            (candidate.metadata && candidate.metadata.title) || '',
+            (candidate.metadata && candidate.metadata.author) || ''
+        ].join('|');
+        return makeStableRecordId('discovery', stableValue);
+    }
+
+    async function storeMetadataRecord(recordId, record) {
+        try {
+            const response = await fetch(`${ANYMD_API}/api/metadata/records/${encodeURIComponent(recordId)}`, {
+                method: 'POST',
+                credentials: 'omit',
+                cache: 'no-store',
+                redirect: 'error',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(record)
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.detail || `AnyMD rejected the record (${response.status}).`);
+            return 'AnyMD vault';
+        } catch (error) {
+            if (!(error instanceof TypeError) && error.name !== 'AbortError') throw error;
+            savedDiscoveryRecords = savedDiscoveryRecords.filter(item => item.record_id !== recordId);
+            savedDiscoveryRecords.push({ record_id: recordId, ...record, persistence: 'browser' });
+            localStorage.setItem(DISCOVERY_RECORDS_KEY, JSON.stringify(savedDiscoveryRecords));
+            return 'this browser only; the AnyMD daemon is unavailable';
+        }
+    }
+
+    function appendMetadataCandidates(candidates) {
+        candidates.forEach(candidate => {
+            if (!candidate || typeof candidate !== 'object' || !candidate.metadata ||
+                typeof candidate.metadata !== 'object' || !Object.keys(candidate.metadata).length) return;
+            pendingMetadataCandidates.push({ ...candidate, candidate_id: `${Date.now()}-${pendingMetadataCandidates.length}` });
+        });
+        renderMetadataCandidates();
+    }
+
+    function renderMetadataCandidates() {
+        const container = document.getElementById('disc-results');
+        container.textContent = '';
+        pendingMetadataCandidates.forEach(candidate => {
+            const card = document.createElement('article');
+            card.className = 'card';
+            card.style.background = 'var(--surface-variant)';
+            const metadata = candidate.metadata || {};
+            const heading = document.createElement('h3');
+            heading.textContent = metadata.title || 'Untitled metadata candidate';
+            heading.tabIndex = -1;
+            card.appendChild(heading);
+            const state = document.createElement('p');
+            state.textContent = 'Candidate metadata — not confirmed and not an acquired file.';
+            card.appendChild(state);
+            const fields = document.createElement('dl');
+            ['author', 'description', 'language', 'identifier', 'cover'].forEach(field => {
+                if (!metadata[field]) return;
+                const term = document.createElement('dt');
+                term.textContent = field === 'cover' ? 'Cover URL (not loaded)' : field.charAt(0).toUpperCase() + field.slice(1);
+                const value = document.createElement('dd');
+                value.textContent = String(metadata[field]);
+                fields.append(term, value);
+            });
+            card.appendChild(fields);
+            if (candidate.source) {
+                const source = document.createElement('a');
+                source.textContent = 'View metadata source (opens in a new tab)';
+                source.setAttribute('aria-label', `View metadata source for ${metadata.title || 'this candidate'} (opens in a new tab)`);
+                try {
+                    const sourceUrl = new URL(candidate.source);
+                    if (sourceUrl.protocol === 'https:') {
+                        source.href = sourceUrl.href;
+                        source.target = '_blank';
+                        source.rel = 'noopener noreferrer';
+                        card.appendChild(source);
+                    }
+                } catch (_) {
+                    // Invalid source links are omitted; metadata remains reviewable.
+                }
+            }
+            if (Array.isArray(candidate.acquisition_urls) && candidate.acquisition_urls.length) {
+                const linksLabel = document.createElement('p');
+                linksLabel.textContent = `Catalog lists ${candidate.acquisition_urls.length} acquisition link(s); Kittlibr will not open or download them.`;
+                card.appendChild(linksLabel);
+            }
+            const actions = document.createElement('div');
+            actions.className = 'candidate-actions';
+            const confirm = document.createElement('button');
+            confirm.type = 'button';
+            confirm.className = 'btn btn-sm';
+            confirm.textContent = 'Confirm metadata match';
+            confirm.addEventListener('click', () => decideMetadataCandidate(candidate.candidate_id, 'confirmed'));
+            const reject = document.createElement('button');
+            reject.type = 'button';
+            reject.className = 'btn btn-outline btn-sm';
+            reject.textContent = 'Reject candidate';
+            reject.addEventListener('click', () => decideMetadataCandidate(candidate.candidate_id, 'rejected'));
+            actions.append(confirm, reject);
+            if (metadata.author || metadata.title) {
+                const subscribe = document.createElement('button');
+                subscribe.type = 'button';
+                subscribe.className = 'btn btn-outline btn-sm';
+                subscribe.textContent = 'Subscribe to author/title';
+                subscribe.addEventListener('click', () => subscribeToResult(metadata.author || '', metadata.title || ''));
+                actions.appendChild(subscribe);
+            }
+            card.appendChild(actions);
+            container.appendChild(card);
+        });
+        if (!pendingMetadataCandidates.length) {
+            const empty = document.createElement('p');
+            empty.textContent = 'No unreviewed metadata candidates.';
+            container.appendChild(empty);
+        }
+    }
+
+    function renderConfirmedMetadata() {
+        const container = document.getElementById('discovery-confirmed-entries');
+        if (!container) return;
+        container.textContent = '';
+        const confirmed = savedDiscoveryRecords.filter(record => record.verified_metadata && Object.keys(record.verified_metadata).length);
+        if (!confirmed.length) {
+            container.textContent = 'No metadata matches have been confirmed yet.';
+            return;
+        }
+        confirmed.forEach(record => {
+            const entry = document.createElement('article');
+            entry.className = 'card';
+            const title = document.createElement('h3');
+            title.textContent = record.verified_metadata.title || 'Confirmed metadata';
+            entry.appendChild(title);
+            const author = document.createElement('p');
+            author.textContent = record.verified_metadata.author || 'Author not supplied';
+            entry.appendChild(author);
+            const provenance = document.createElement('p');
+            provenance.textContent = record.persistence === 'browser' ? 'Saved in this browser; not yet synced to AnyMD.' : 'Confirmed by you and saved to AnyMD.';
+            entry.appendChild(provenance);
+            container.appendChild(entry);
+        });
+    }
+
+    async function decideMetadataCandidate(candidateId, decision) {
+        const index = pendingMetadataCandidates.findIndex(candidate => candidate.candidate_id === candidateId);
+        if (index < 0) return;
+        const candidate = pendingMetadataCandidates[index];
+        setDiscoveryMessage(decision === 'confirmed' ? 'Saving your metadata confirmation…' : 'Saving your rejection…');
+        try {
+            const recordId = await makeMetadataRecordId(candidate);
+            const decidedCandidate = { ...candidate, status: decision, decision };
+            const record = {
+                file_identity: {},
+                verified_metadata: decision === 'confirmed' ? candidate.metadata : {},
+                metadata_candidates: [decidedCandidate]
+            };
+            const persistence = await storeMetadataRecord(recordId, record);
+            savedDiscoveryRecords = savedDiscoveryRecords.filter(item => item.record_id !== recordId);
+            savedDiscoveryRecords.push({ record_id: recordId, ...record, persistence: persistence.startsWith('this browser') ? 'browser' : 'anymd' });
+            localStorage.setItem(DISCOVERY_RECORDS_KEY, JSON.stringify(savedDiscoveryRecords));
+            pendingMetadataCandidates.splice(index, 1);
+            renderMetadataCandidates();
+            renderConfirmedMetadata();
+            setDiscoveryMessage(decision === 'confirmed'
+                ? `Metadata match confirmed and saved to ${persistence}. No book file was downloaded or added.`
+                : `Candidate rejected and saved to ${persistence}.`);
+            const nextCandidateHeading = document.querySelector('#disc-results h3');
+            (nextCandidateHeading || document.getElementById('discovery-status')).focus();
+        } catch (error) {
+            setDiscoveryMessage(error.message || 'Could not save this metadata decision.', true);
+        }
+    }
+
+    async function runOnlineSearch() {
+        const author = document.getElementById('disc-author').value.trim();
+        const title = document.getElementById('disc-series').value.trim();
         const results = document.getElementById('disc-results');
-        results.innerHTML = `
-            <div class="card" style="background: var(--surface-variant);">
-                <strong>Match Found Online!</strong><br>
-                New Release: ${series || 'Latest Chapter'} by ${author || 'Author'} <br>
-                <div style="margin-top: 0.5rem; display: flex; gap: 0.5rem;">
-                    <button class="btn btn-sm" onclick="acquireFromDiscovery('${author}', '${series}')">Acquire & Add to Library</button>
-                    <button class="btn btn-outline btn-sm" onclick="subscribeToResult('${author}', '${series}')">+ Subscribe to Series</button>
-                </div>
-            </div>
-        `;
+        document.getElementById('discovery-error').textContent = '';
+        if (!author && !title) {
+            setDiscoveryMessage('Enter a title or author to search.', true);
+            return;
+        }
+        results.setAttribute('aria-busy', 'true');
+        setDiscoveryMessage('Searching Open Library metadata…');
+        try {
+            const data = await postLocalJson(LIBRMANAGE_API, '/api/metadata/search', { title, author, limit: 10 });
+            appendMetadataCandidates(data.results || []);
+            setDiscoveryMessage(`${(data.results || []).length} metadata candidate(s) returned by Open Library.`);
+        } catch (error) {
+            setDiscoveryMessage(error.message || 'Metadata search failed. Ensure the local LibrManage service is running.', true);
+        } finally {
+            results.setAttribute('aria-busy', 'false');
+        }
     }
 
-    function acquireFromDiscovery(author, series) {
-        const autoSeek = document.getElementById('auto-seek-import')?.checked;
-        const newBook = {
-            id: Date.now(),
-            title: series ? series + ' (Vol 1)' : 'Acquired Story',
-            author: author || 'Unknown Author',
-            series: series || 'Web Serial',
-            seriesIndex: 1,
-            tags: autoSeek ? ['Acquired', 'Enriched', 'WebNovel'] : ['Acquired'],
-            shelf: 'To-Read',
-            snippet: 'Acquired online via Kittlibr Discovery Stream.',
-            format: 'EPUB',
-            addedDate: new Date().toISOString().slice(0, 10),
-            isDemo: false,
-            content: `# ${series || 'New Story'}\n\nAuthor: ${author}\n\nAcquired chapter content.`
+    function subscribeToResult(author, title) {
+        const addIfMissing = (fieldName, queryValue) => {
+            if (queryValue && !subscriptions.some(item => item.fieldName === fieldName && item.queryValue === queryValue)) {
+                subscriptions.push({ id: Date.now() + subscriptions.length, fieldName, queryValue, isEnabled: true });
+            }
         };
-        books.unshift(newBook);
-        saveLocalBooks();
-        renderLibrary();
-        switchTab('library');
-        alert('Book acquired and added to your library!');
+        addIfMissing('Author', author);
+        addIfMissing('Series', title);
+        renderSubscriptions();
+        setDiscoveryMessage('Metadata subscription saved in this browser.');
     }
 
-    function subscribeToResult(author, series) {
-        if (series) subscriptions.push({ id: Date.now(), fieldName: 'Series', queryValue: series, isEnabled: true });
-        if (author) subscriptions.push({ id: Date.now() + 1, fieldName: 'Author', queryValue: author, isEnabled: true });
-        renderSubscriptions();
-        alert('Subscription added!');
+    async function importOpdsFeed() {
+        const file = document.getElementById('opds-feed-file').files[0];
+        document.getElementById('metadata-rule-error').textContent = '';
+        if (!file) {
+            setSourceToolMessage('Choose an OPDS or Atom feed file first.', true);
+            return;
+        }
+        if (file.size > 1_000_000) {
+            setSourceToolMessage('Feed file exceeds the 1 MB import limit.', true);
+            return;
+        }
+        try {
+            const xml = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+            const data = await postLocalJson(LIBRMANAGE_API, '/api/opds/parse', { xml });
+            appendMetadataCandidates(data.results || []);
+            setSourceToolMessage(`${(data.results || []).length} OPDS metadata candidate(s) imported. Acquisition links were not opened.`);
+        } catch (error) {
+            setSourceToolMessage(error.message || 'Could not parse this OPDS feed.', true);
+        }
+    }
+
+    function setSourceToolMessage(message, isError = false) {
+        document.getElementById('metadata-rule-error').textContent = isError ? message : '';
+        document.getElementById('metadata-rule-status').textContent = isError ? '' : message;
+    }
+
+    async function importMetadataRules() {
+        const file = document.getElementById('metadata-rule-file').files[0];
+        if (!file) {
+            setSourceToolMessage('Choose a declarative metadata rule JSON file first.', true);
+            return;
+        }
+        if (file.size > 64_000) {
+            setSourceToolMessage('Rule file exceeds the 64 KB import limit.', true);
+            return;
+        }
+        try {
+            const rules = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()));
+            const data = await postLocalJson(LIBRMANAGE_API, '/api/metadata/rules/normalize', { rules });
+            activeMetadataRules = data.rules;
+            localStorage.setItem(METADATA_RULES_KEY, JSON.stringify(activeMetadataRules));
+            setSourceToolMessage(`Validated metadata-only rules for ${activeMetadataRules.host}.`);
+        } catch (error) {
+            setSourceToolMessage(error.message || 'Could not validate this metadata rule.', true);
+        }
+    }
+
+    async function readResponseTextLimited(response, limit) {
+        const contentLength = Number(response.headers.get('content-length') || 0);
+        if (contentLength > limit) throw new Error('The source page exceeds the 2 MB metadata-only limit.');
+        if (!response.body || !response.body.getReader) {
+            const text = await response.text();
+            if (new TextEncoder().encode(text).length > limit) throw new Error('The source page exceeds the 2 MB metadata-only limit.');
+            return text;
+        }
+        const reader = response.body.getReader();
+        const chunks = [];
+        let total = 0;
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            total += value.byteLength;
+            if (total > limit) {
+                await reader.cancel();
+                throw new Error('The source page exceeds the 2 MB metadata-only limit.');
+            }
+            chunks.push(value);
+        }
+        const combined = new Uint8Array(total);
+        let offset = 0;
+        chunks.forEach(chunk => { combined.set(chunk, offset); offset += chunk.byteLength; });
+        return new TextDecoder('utf-8').decode(combined);
+    }
+
+    function isLocalOrPrivateHostname(hostname) {
+        const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
+        if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') ||
+            host.endsWith('.internal') || host.endsWith('.lan') || host.includes(':')) return true;
+        const octets = host.split('.');
+        if (octets.length !== 4 || octets.some(part => !/^\d{1,3}$/.test(part) || Number(part) > 255)) return false;
+        const [first, second] = octets.map(Number);
+        return first === 0 || first === 10 || first === 127 ||
+            (first === 169 && second === 254) ||
+            (first === 172 && second >= 16 && second <= 31) ||
+            (first === 192 && second === 168) || first >= 224;
+    }
+
+    async function extractMetadataFromPermittedPage() {
+        const permission = document.getElementById('metadata-source-permission').checked;
+        const urlText = document.getElementById('metadata-page-url').value.trim();
+        const htmlFile = document.getElementById('metadata-page-html').files[0];
+        if (!activeMetadataRules) {
+            setSourceToolMessage('Import and validate a metadata rule first.', true);
+            return;
+        }
+        if (!permission) {
+            setSourceToolMessage('Confirm you have permission to request metadata from this site.', true);
+            return;
+        }
+        try {
+            const pageUrl = new URL(urlText);
+            const declaredHost = activeMetadataRules.host.toLowerCase();
+            if (pageUrl.protocol !== 'https:' || pageUrl.username || pageUrl.password ||
+                (pageUrl.hostname.toLowerCase() !== declaredHost && !pageUrl.hostname.toLowerCase().endsWith(`.${declaredHost}`))) {
+                throw new Error('The page must use HTTPS and match the host declared in the metadata rule.');
+            }
+            let html;
+            if (htmlFile) {
+                if (htmlFile.size > 2_000_000) throw new Error('Saved HTML exceeds the 2 MB metadata-only limit.');
+                html = new TextDecoder('utf-8', { fatal: true }).decode(await htmlFile.arrayBuffer());
+            } else {
+                if (isLocalOrPrivateHostname(pageUrl.hostname)) {
+                    throw new Error('Live metadata requests are restricted to public HTTPS hosts. You can instead provide a saved HTML page.');
+                }
+                const response = await fetch(pageUrl.href, {
+                    credentials: 'omit',
+                    cache: 'no-store',
+                    redirect: 'error',
+                    headers: { 'Accept': 'text/html' }
+                });
+                if (!response.ok) throw new Error(`Source page request failed (${response.status}).`);
+                if (!(response.headers.get('content-type') || '').toLowerCase().includes('text/html')) {
+                    throw new Error('The permitted source did not return an HTML page.');
+                }
+                html = await readResponseTextLimited(response, 2_000_000);
+            }
+            const data = await postLocalJson(LIBRMANAGE_API, '/api/metadata/rules/extract', {
+                html,
+                pageUrl: pageUrl.href,
+                rules: activeMetadataRules
+            });
+            if (!data.candidate.metadata || !Object.keys(data.candidate.metadata).length) {
+                throw new Error('No metadata fields matched the imported selectors on this page.');
+            }
+            appendMetadataCandidates([data.candidate]);
+            setSourceToolMessage('Metadata candidate extracted. Review and confirm or reject it below; no chapter text was collected.');
+        } catch (error) {
+            setSourceToolMessage(error.message || 'Metadata extraction failed.', true);
+        }
     }
 
     // WebDAV Sync & Remote Content Loader Engine
@@ -3043,6 +3564,37 @@
         }
     }
 
+    async function identifyLocalFile(file) {
+        const sample = new Uint8Array(await file.slice(0, 512).arrayBuffer());
+        const sampleHex = Array.from(sample).map(value => value.toString(16).padStart(2, '0')).join('');
+        const data = await postLocalJson(LIBRMANAGE_API, '/api/files/identify', {
+            fileName: file.name,
+            sampleHex,
+            sizeBytes: file.size,
+            reportedMime: file.type || ''
+        });
+        const recordKey = [file.name, file.size, file.lastModified, sampleHex].join('|');
+        const recordId = await makeStableRecordId('file', recordKey);
+        const persistence = await storeMetadataRecord(recordId, {
+            file_identity: data.identity,
+            verified_metadata: {},
+            metadata_candidates: []
+        });
+        const result = document.createElement('article');
+        result.className = 'card';
+        const name = document.createElement('h3');
+        name.textContent = file.name;
+        const type = document.createElement('p');
+        type.textContent = `Identified type: ${data.identity.media_type}; filename extension: ${data.identity.extension || 'none'}; result: ${data.identity.status}.`;
+        const evidence = document.createElement('p');
+        evidence.textContent = `Evidence: ${(data.identity.evidence || []).join('; ') || 'No signature evidence.'}`;
+        const saved = document.createElement('p');
+        saved.textContent = `File identity saved to ${persistence}.`;
+        result.append(name, type, evidence, saved);
+        document.getElementById('file-identification-results').appendChild(result);
+        return data.identity;
+    }
+
     // Local Files Import
     async function handleLocalFilesSelected(event) {
         const files = Array.from(event.target.files || []);
@@ -3056,11 +3608,35 @@
         }
 
         const autoSeek = document.getElementById('auto-seek-import')?.checked;
+        let loadedCount = 0;
+        let reportOnlyCount = 0;
+        let unverifiedCount = 0;
+        let failedCount = 0;
+        const identificationResults = document.getElementById('file-identification-results');
+        identificationResults.textContent = '';
+        document.getElementById('file-import-status').textContent = `Identifying ${files.length} selected file(s)…`;
 
         for (const file of files) {
             const fileName = file.name;
             const ext = fileName.split('.').pop().toLowerCase();
-            if (!['epub', 'md', 'txt'].includes(ext)) continue;
+            let identity;
+            try {
+                identity = await identifyLocalFile(file);
+            } catch (error) {
+                const failure = document.createElement('p');
+                failure.textContent = `${fileName}: identification failed — ${error.message || 'ensure the local LibrManage service is running.'}`;
+                identificationResults.appendChild(failure);
+                failedCount += 1;
+                continue;
+            }
+            if (identity.status !== 'identified') {
+                unverifiedCount += 1;
+                continue;
+            }
+            if (!['epub', 'md', 'txt'].includes(ext)) {
+                reportOnlyCount += 1;
+                continue;
+            }
 
             const baseName = fileName.substring(0, fileName.lastIndexOf('.')) || fileName;
 
@@ -3137,12 +3713,19 @@
 
                 saveLocalBooks();
                 renderLibrary();
+                loadedCount += 1;
             } catch (fileErr) {
                 logReaderDiagnostic('kittlibr-reader', 'load', `Error reading local file ${fileName}: ${fileErr.message}`, { error: String(fileErr) });
+                const failure = document.createElement('p');
+                failure.textContent = `${fileName}: file could not be imported — ${fileErr.message}`;
+                identificationResults.appendChild(failure);
+                failedCount += 1;
             }
         }
 
-        alert(`Loaded ${files.length} local file(s) into your library (Metadata Seeker active: ${autoSeek}).`);
+        document.getElementById('file-import-status').textContent =
+            `${loadedCount} identified EPUB/Markdown/text file(s) added. ${reportOnlyCount} other recognized file(s) were reported only; ${unverifiedCount} mismatched or unknown file(s) were not imported; ${failedCount} file(s) failed. Details are listed below.`;
+        event.target.value = '';
     }
 
     // Active Reader State
@@ -3941,9 +4524,9 @@
     ];
 
     let installedExtensions = [
-        { id: "librmanage_suite", name: "LibrManage Metadata & Conversion Suite", author: "Kittlibr Core Team", version: "2.4.0", desc: "Comprehensive Calibre-style metadata fetcher, EPUB/MD bidirectional converter, and tag editor." },
-        { id: "lnreader_bridge", name: "LNReader Scraper & Discovery Bridge", author: "Community Contributors", version: "1.8.2", desc: "Connects Kittlibr to community novel scrapers, source seeker engines, and RSS notification listeners." },
-        { id: "webdav_mirror", name: "WebDAV & Rclone Auto-Mirror Daemon", author: "Vault Sync Guild", version: "3.1.0", desc: "Background continuous folder synchronizer with collision resolution and backup encryption." }
+        { id: "librmanage_suite", name: "LibrManage Metadata & Conversion Suite", role: "metadata_source", author: "Kittlibr Core Team", version: "2.4.0", desc: "Local metadata lookup and file metadata tools." },
+        { id: "lnreader_bridge", name: "LNReader Metadata Rules", role: "web_scraper", author: "Community Contributors", version: "1.8.2", desc: "Declarative metadata selector rules only; executable parser code and chapter extraction are not supported." },
+        { id: "webdav_mirror", name: "WebDAV & Rclone Auto-Mirror Daemon", author: "Vault Sync Guild", version: "3.1.0", desc: "Legacy storage integration; it is not an acquisition or download extension." }
     ];
 
     function loadInstalledExtensions() {
@@ -4022,21 +4605,60 @@
     }
 
     function renderExtensions() {
-        const container = document.getElementById('extensions-list');
-        if (!container) return;
-        container.innerHTML = installedExtensions.map((ext, idx) => `
-            <div style="background: var(--surface-color); border: 1px solid var(--surface-variant); border-radius: 8px; padding: 1.25rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
-                <div>
-                    <strong style="color: var(--primary-color); font-size: 1.05rem;">${ext.name}</strong>
-                    <div style="font-size: 0.8rem; color: var(--text-secondary); margin: 0.25rem 0;">Author: ${ext.author || 'Community'} • v${ext.version || '1.0.0'} • Status: <span style="color: #4caf50;">Enabled</span></div>
-                    <div style="font-size: 0.85rem; color: var(--text-secondary);">${ext.desc || ext.description || 'Extension module.'}</div>
-                </div>
-                <div style="display: flex; gap: 0.5rem;">
-                    <button class="btn btn-outline btn-sm" onclick="alert('Configuration options for ${ext.name}')">Configure</button>
-                    ${idx >= 3 ? `<button class="btn btn-danger btn-sm" onclick="uninstallExtension('${ext.id}')">Uninstall</button>` : ''}
-                </div>
-            </div>
-        `).join('');
+        const roleIds = ['metadata_source', 'web_scraper', 'file_download', 'acquisition', 'general'];
+        const labels = {
+            metadata_source: 'Metadata sources',
+            web_scraper: 'Web metadata scrapers',
+            file_download: 'File downloads',
+            acquisition: 'Acquisition and reader handoff',
+            general: 'General / legacy extensions'
+        };
+        const builtIns = new Set(['librmanage_suite', 'lnreader_bridge', 'webdav_mirror']);
+        roleIds.forEach(role => {
+            const container = document.getElementById(`extensions-${role}`);
+            if (!container) return;
+            container.textContent = '';
+            const extensions = installedExtensions.filter(ext => (roleIds.includes(ext.role) ? ext.role : 'general') === role);
+            if (!extensions.length) {
+                const empty = document.createElement('p');
+                empty.textContent = `No ${labels[role].toLowerCase()} are installed.`;
+                container.appendChild(empty);
+                return;
+            }
+            extensions.forEach(ext => {
+                const card = document.createElement('article');
+                card.className = 'card';
+                const details = document.createElement('div');
+                const name = document.createElement('h4');
+                name.textContent = ext.name || 'Unnamed extension';
+                details.appendChild(name);
+                const meta = document.createElement('p');
+                meta.textContent = `Role: ${labels[role]} • Author: ${ext.author || 'Community'} • Version: ${ext.version || '1.0.0'} • Status: Enabled`;
+                details.appendChild(meta);
+                const description = document.createElement('p');
+                description.textContent = ext.desc || ext.description || 'Extension module.';
+                details.appendChild(description);
+                card.appendChild(details);
+                const actions = document.createElement('div');
+                actions.className = 'candidate-actions';
+                const configure = document.createElement('button');
+                configure.type = 'button';
+                configure.className = 'btn btn-outline btn-sm';
+                configure.textContent = 'Configure';
+                configure.addEventListener('click', () => alert(`Configuration options for ${ext.name || 'this extension'}`));
+                actions.appendChild(configure);
+                if (!builtIns.has(ext.id)) {
+                    const uninstall = document.createElement('button');
+                    uninstall.type = 'button';
+                    uninstall.className = 'btn btn-danger btn-sm';
+                    uninstall.textContent = 'Uninstall';
+                    uninstall.addEventListener('click', () => uninstallExtension(ext.id));
+                    actions.appendChild(uninstall);
+                }
+                card.appendChild(actions);
+                container.appendChild(card);
+            });
+        });
     }
 
     function uninstallExtension(id) {
@@ -4058,12 +4680,28 @@
     function renderRepoList(repos) {
         const container = document.getElementById('repo-list-container');
         if (!container) return;
-        container.innerHTML = repos.map(url => `
-            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; background: var(--surface-color); padding: 0.35rem 0.65rem; border-radius: 6px; border: 1px solid var(--surface-variant);">
-                <code style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 440px;" title="${url}">${url}</code>
-                ${url !== DEFAULT_REPOS[0] ? `<button class="btn btn-outline btn-sm" style="padding: 0.15rem 0.4rem; font-size: 0.7rem;" onclick="removeRepoUrl('${url}')">Remove</button>` : '<span style="color: var(--text-secondary); font-size: 0.72rem;">Default</span>'}
-            </div>
-        `).join('');
+        container.textContent = '';
+        repos.forEach(url => {
+            const row = document.createElement('div');
+            row.className = 'repo-list-row';
+            const code = document.createElement('code');
+            code.textContent = url;
+            code.title = url;
+            row.appendChild(code);
+            if (url !== DEFAULT_REPOS[0]) {
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'btn btn-outline btn-sm';
+                remove.textContent = 'Remove';
+                remove.addEventListener('click', () => removeRepoUrl(url));
+                row.appendChild(remove);
+            } else {
+                const label = document.createElement('span');
+                label.textContent = 'Default';
+                row.appendChild(label);
+            }
+            container.appendChild(row);
+        });
     }
 
     async function handleAddRepoUrl() {
@@ -4094,38 +4732,42 @@
         const extContainer = document.getElementById('available-ext-container');
         const errContainer = document.getElementById('repo-errors-container');
         
-        if (extContainer) extContainer.innerHTML = '<span style="color: var(--text-secondary); font-size: 0.85rem;">Scanning repositories...</span>';
-        if (errContainer) errContainer.innerHTML = '';
+        if (extContainer) extContainer.textContent = 'Scanning repositories…';
+        if (errContainer) errContainer.textContent = '';
 
         const { repos, available, errors } = await discoverInstallableExtensions(installedIds);
         renderRepoList(repos);
 
         if (errors.length && errContainer) {
-            errContainer.innerHTML = '<strong>Notice:</strong> ' + errors.join('; ');
+            errContainer.textContent = `Notice: ${errors.join('; ')}`;
         }
 
         if (!extContainer) return;
 
         if (available.length === 0) {
-            extContainer.innerHTML = `
-                <div style="background: var(--surface-color); border: 1px dashed var(--surface-variant); border-radius: 8px; padding: 1.5rem; text-align: center;">
-                    <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">🎉</div>
-                    <strong style="color: var(--primary-color);">All available extensions are already installed!</strong>
-                    <div style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 0.35rem;">
-                        You have installed all plugins from your current repositories. Add a new repository URL above or click "Scan Repos" to look for new updates.
-                    </div>
-                </div>
-            `;
+            extContainer.textContent = 'All available extensions are already installed.';
         } else {
-            extContainer.innerHTML = available.map(ext => `
-                <div style="background: var(--surface-color); border: 1px solid var(--surface-variant); border-radius: 8px; padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
-                    <div>
-                        <strong style="color: var(--primary-color);">${ext.name}</strong> <span style="font-size: 0.75rem; color: var(--text-secondary);">v${ext.version || '1.0.0'} by ${ext.author || 'Community'}</span>
-                        <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.25rem;">${ext.desc || ext.description || ''}</div>
-                    </div>
-                    <button class="btn btn-sm" onclick='installDiscoveredExtension(${JSON.stringify(ext).replace(/'/g, "&apos;")})'>+ Install</button>
-                </div>
-            `).join('');
+            extContainer.textContent = '';
+            available.forEach(ext => {
+                const card = document.createElement('article');
+                card.className = 'card';
+                const name = document.createElement('h4');
+                name.textContent = ext.name || ext.id;
+                card.appendChild(name);
+                const role = document.createElement('p');
+                role.textContent = `Role: ${ext.role || 'General / legacy'} • Version: ${ext.version || '1.0.0'} • Author: ${ext.author || 'Community'}`;
+                card.appendChild(role);
+                const description = document.createElement('p');
+                description.textContent = ext.desc || ext.description || '';
+                card.appendChild(description);
+                const install = document.createElement('button');
+                install.type = 'button';
+                install.className = 'btn btn-sm';
+                install.textContent = 'Install';
+                install.addEventListener('click', () => installDiscoveredExtension(ext));
+                card.appendChild(install);
+                extContainer.appendChild(card);
+            });
         }
     }
 
@@ -4136,7 +4778,10 @@
                 name: ext.name,
                 author: ext.author || 'Community',
                 version: ext.version || '1.0.0',
-                desc: ext.desc || ext.description || ''
+                desc: ext.desc || ext.description || '',
+                role: ['metadata_source', 'web_scraper', 'file_download', 'acquisition'].includes(ext.role) ? ext.role : 'general',
+                permitted_hosts: Array.isArray(ext.permitted_hosts) ? ext.permitted_hosts.filter(host => typeof host === 'string') : [],
+                capabilities: Array.isArray(ext.capabilities) ? ext.capabilities.filter(capability => typeof capability === 'string') : []
             });
             saveInstalledExtensions();
             renderExtensions();
@@ -4174,6 +4819,8 @@
 
     loadInstalledExtensions();
     loadStorageSettings();
+    loadDiscoveryRecords();
+    renderMetadataCandidates();
     // Initial render
     renderLibrary();
     renderSubscriptions();

@@ -13,6 +13,23 @@ from abc import ABC, abstractmethod
 from typing import Dict, Any, List, Optional
 from pathlib import Path
 
+if __package__:
+    from .discovery_metadata import (
+        AcquisitionHandoffPlugin,
+        FileDownloadPlugin,
+        MetadataSourcePlugin,
+        WebScraperPlugin,
+        normalize_extension_manifest,
+    )
+else:
+    from discovery_metadata import (
+        AcquisitionHandoffPlugin,
+        FileDownloadPlugin,
+        MetadataSourcePlugin,
+        WebScraperPlugin,
+        normalize_extension_manifest,
+    )
+
 
 class MetadataReaderPlugin(ABC):
     @abstractmethod
@@ -57,6 +74,10 @@ class SubPluginRegistry:
         self.transformers: List[CatalogTransformPlugin] = []
         self.acquisition_plugins: Dict[str, AcquisitionPlugin] = {}
         self.scraper_plugins: Dict[str, ScraperPlugin] = {}
+        self.metadata_sources: Dict[str, MetadataSourcePlugin] = {}
+        self.web_scrapers: Dict[str, WebScraperPlugin] = {}
+        self.file_download_plugins: Dict[str, FileDownloadPlugin] = {}
+        self.acquisition_handoffs: Dict[str, AcquisitionHandoffPlugin] = {}
 
     def register_reader(self, plugin: MetadataReaderPlugin):
         self.readers.append(plugin)
@@ -72,6 +93,30 @@ class SubPluginRegistry:
 
     def register_scraper_plugin(self, name: str, plugin: ScraperPlugin):
         self.scraper_plugins[name] = plugin
+
+    def register_metadata_source(self, manifest: Dict[str, Any], plugin: MetadataSourcePlugin):
+        normalized = normalize_extension_manifest(manifest)
+        if normalized["role"] != "metadata_source":
+            raise ValueError("Metadata source plugins must declare the metadata_source role.")
+        self.metadata_sources[normalized["id"]] = plugin
+
+    def register_web_scraper(self, manifest: Dict[str, Any], plugin: WebScraperPlugin):
+        normalized = normalize_extension_manifest(manifest)
+        if normalized["role"] != "web_scraper":
+            raise ValueError("Web scraper plugins must declare the web_scraper role.")
+        self.web_scrapers[normalized["id"]] = plugin
+
+    def register_file_download(self, manifest: Dict[str, Any], plugin: FileDownloadPlugin):
+        normalized = normalize_extension_manifest(manifest)
+        if normalized["role"] != "file_download":
+            raise ValueError("File download plugins must declare the file_download role.")
+        self.file_download_plugins[normalized["id"]] = plugin
+
+    def register_acquisition_handoff(self, manifest: Dict[str, Any], plugin: AcquisitionHandoffPlugin):
+        normalized = normalize_extension_manifest(manifest)
+        if normalized["role"] != "acquisition":
+            raise ValueError("Acquisition handoff plugins must declare the acquisition role.")
+        self.acquisition_handoffs[normalized["id"]] = plugin
 
 
 # Global registry singleton

@@ -1,0 +1,177 @@
+{
+  "$defs": {
+    "LNReaderMetadataSourceAdapterV1": {
+      "additionalProperties": false,
+      "properties": {
+        "capabilities": {
+          "items": {
+            "const": "metadata_lookup",
+            "type": "string"
+          },
+          "maxItems": 1,
+          "minItems": 1,
+          "title": "Capabilities",
+          "type": "array"
+        },
+        "id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "pattern": ".*\\S.*",
+          "title": "Name",
+          "type": "string"
+        },
+        "permittedHosts": {
+          "items": {
+            "maxLength": 253,
+            "minLength": 1,
+            "pattern": "^(?:[A-Za-z0-9-]+\\.)*[A-Za-z0-9-]+$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Permittedhosts",
+          "type": "array",
+          "uniqueItems": true
+        },
+        "role": {
+          "const": "metadata_source",
+          "title": "Role",
+          "type": "string"
+        },
+        "schemaVersion": {
+          "const": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "supportedFields": {
+          "items": {
+            "enum": [
+              "title",
+              "author",
+              "description",
+              "cover",
+              "language",
+              "identifier"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Supportedfields",
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "name",
+        "permittedHosts",
+        "supportedFields",
+        "role",
+        "capabilities"
+      ],
+      "title": "LNReaderMetadataSourceAdapterV1",
+      "type": "object"
+    },
+    "LNReaderWebScraperAdapterV1": {
+      "additionalProperties": false,
+      "properties": {
+        "capabilities": {
+          "items": {
+            "const": "metadata_only",
+            "type": "string"
+          },
+          "maxItems": 1,
+          "minItems": 1,
+          "title": "Capabilities",
+          "type": "array"
+        },
+        "id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "pattern": ".*\\S.*",
+          "title": "Name",
+          "type": "string"
+        },
+        "permittedHosts": {
+          "items": {
+            "maxLength": 253,
+            "minLength": 1,
+            "pattern": "^(?:[A-Za-z0-9-]+\\.)*[A-Za-z0-9-]+$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Permittedhosts",
+          "type": "array",
+          "uniqueItems": true
+        },
+        "role": {
+          "const": "web_scraper",
+          "title": "Role",
+          "type": "string"
+        },
+        "schemaVersion": {
+          "const": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "supportedFields": {
+          "items": {
+            "enum": [
+              "title",
+              "author",
+              "description",
+              "cover",
+              "language",
+              "identifier"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Supportedfields",
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "name",
+        "permittedHosts",
+        "supportedFields",
+        "role",
+        "capabilities"
+      ],
+      "title": "LNReaderWebScraperAdapterV1",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "metadata_source": "#/$defs/LNReaderMetadataSourceAdapterV1",
+      "web_scraper": "#/$defs/LNReaderWebScraperAdapterV1"
+    },
+    "propertyName": "role"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/LNReaderMetadataSourceAdapterV1"
+    },
+    {
+      "$ref": "#/$defs/LNReaderWebScraperAdapterV1"
+    }
+  ]
+}

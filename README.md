@@ -5,29 +5,27 @@ Kittlibr is a cross-platform reading, library management, and story discovery su
 ## Features
 
 - **Immersive Reading Engine**: Customizable typography (Google Fonts), adjustable font sizes, and eye-health reading themes (*OLED True Black, Sepia, Reverse Sepia, Mocha, Grass, Galaxy, Sci-Fi, Kawaii*).
-- **Advanced Acquisition & Storage**: EPUB/novel downloading, secure WebDAV & Rclone storage sync, and cloud synchronization.
-- **AI-Powered Discovery**: Tailored recommendation feeds and genre discovery.
+- **Metadata-First Discovery**: Search Open Library, import OPDS/Atom catalog entries, or apply declarative WebToEpub/LNReader-compatible metadata selectors for permitted HTTPS sources. Candidates require an explicit user decision; discovery does not download books or chapters.
+- **File Identification**: Compare file signatures with filename extensions, report mismatches, and import supported EPUB, Markdown, and text files.
+- **Storage & Sync**: WebDAV and Rclone storage synchronization.
 - **Calibre Template & Multi-Select Manager**: Automated file renaming templates (`{category}/{genre}/{title} - {author}.{ext}`) and batch AI metadata cleanup.
-- **Modular Extension Marketplace**: Install or create extensions for TTS, audiobooks, metadata parsers, and external readers.
+- **Modular Extension Roles**: Keep metadata sources, web metadata scrapers, file-download providers, and acquisition/reader handoffs separate.
+
+For per-component language choices and coding conventions, see the [Kittlibr development guidelines](docs/DEVELOPMENT_GUIDELINES.md).
+For the supported WebToEpub and LNReader metadata contracts, see [metadata extension compatibility](docs/METADATA_EXTENSION_COMPATIBILITY.md).
 
 ---
 
 ## Extension Suggestion List
 
-Kittlibr supports a modular extension architecture. Below is the recommended suggestion list of built-in and community extensions you can enable or develop:
+Kittlibr keeps extension responsibilities distinct:
 
-1. **Advanced TTS & Audiobook Sync (`tts_audiobook`)**:
-   - High-fidelity text-to-speech rendering with synchronized audio playback positions and bookmark saving across devices.
-2. **NovelUpdates & Google Searcher (`novelupdates`)**:
-   - Scrapes web novel chapters and metadata with Cloudflare WebView cookie bypass.
-3. **Librera Reader Stats Sync (`librera`)**:
-   - Direct synchronization of reading time, page statistics, and bookmarks with external reader apps like Librera.
-4. **Goodreads Reading List & Review Sync (`goodreads`)**:
-   - Keeps your reading lists, ratings, and reviews synchronized with Goodreads and external catalog stores.
-5. **Rclone Cloud Storage Provider (`rclone`)**:
-   - Connects remote cloud backends (Google Drive, Mega, Dropbox, OneDrive) for decentralized library storage and backup.
-6. **Calibre AI Batch Metadata Enchanter (`calibre_ai`)**:
-   - Advanced AI metadata cleanup and automated series sorting.
+1. **Metadata sources** return catalog facts as candidates (the PWA includes Open Library search).
+2. **Web metadata scrapers** use a declarative CSS-selector subset for permitted sources. This accepts Kittlibr-compatible WebToEpub/LNReader metadata rules; it does not execute extension scripts or collect chapters.
+3. **File-download providers** are a separate role and are not invoked by metadata discovery.
+4. **Acquisition and reader handoffs** describe device-aware links without treating a metadata result as a downloaded file.
+
+The PWA does not harvest Cloudflare cookies, bypass verification or access controls, or automatically download catalog acquisition links.
 
 ---
 

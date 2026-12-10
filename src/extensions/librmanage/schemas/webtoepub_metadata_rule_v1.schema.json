@@ -1,0 +1,75 @@
+{
+  "$defs": {
+    "_MetadataSelectorObjectV1": {
+      "additionalProperties": false,
+      "properties": {
+        "selector": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Selector",
+          "type": "string"
+        }
+      },
+      "required": [
+        "selector"
+      ],
+      "title": "_MetadataSelectorObjectV1",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "host": {
+      "maxLength": 253,
+      "minLength": 1,
+      "pattern": "^(?:[A-Za-z0-9-]+\\.)*[A-Za-z0-9-]+$",
+      "title": "Host",
+      "type": "string"
+    },
+    "id": {
+      "maxLength": 96,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,95}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "metadataSelectors": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "$ref": "#/$defs/_MetadataSelectorObjectV1"
+          }
+        ]
+      },
+      "minProperties": 1,
+      "propertyNames": {
+        "enum": [
+          "title",
+          "author",
+          "description",
+          "cover",
+          "language",
+          "identifier"
+        ]
+      },
+      "title": "Metadataselectors",
+      "type": "object"
+    },
+    "schemaVersion": {
+      "const": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "id",
+    "host",
+    "metadataSelectors"
+  ],
+  "title": "WebToEpubMetadataRuleV1",
+  "type": "object"
+}

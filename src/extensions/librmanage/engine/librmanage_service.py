@@ -26,6 +26,16 @@ from metadata_bridge import MetadataBridge
 from convert_worker import ConvertWorker
 from query_engine import QueryEngine
 from plugin_registry import REGISTRY
+from extensions.librmanage.engine.discovery_metadata import (
+    DeclarativeMetadataScraper,
+    DeviceAwareAcquisitionHandoff,
+    OpenLibraryMetadataSource,
+    MetadataSourceError,
+    identify_file,
+    normalize_extension_manifest,
+    normalize_webtoepub_metadata_rules,
+    parse_opds_catalog,
+)
 from extensions.librget.librget_plugin import LibrgetPlugin
 from extensions.librscrape.librscrape_plugin import LibrscrapePlugin
 
@@ -34,6 +44,34 @@ librget = LibrgetPlugin()
 librscrape = LibrscrapePlugin()
 REGISTRY.register_acquisition_plugin("librget", librget)
 REGISTRY.register_scraper_plugin("librscrape", librscrape)
+REGISTRY.register_metadata_source(
+    {
+        "id": "openlibrary",
+        "name": "Open Library",
+        "role": "metadata_source",
+        "permitted_hosts": ["openlibrary.org"],
+        "capabilities": ["metadata_lookup"],
+    },
+    OpenLibraryMetadataSource(),
+)
+REGISTRY.register_web_scraper(
+    {
+        "id": "declarative_metadata",
+        "name": "Declarative metadata rules",
+        "role": "web_scraper",
+        "capabilities": ["metadata_only"],
+    },
+    DeclarativeMetadataScraper(),
+)
+REGISTRY.register_acquisition_handoff(
+    {
+        "id": "device_aware_handoff",
+        "name": "Device-aware acquisition handoff",
+        "role": "acquisition",
+        "capabilities": ["user_initiated_handoff"],
+    },
+    DeviceAwareAcquisitionHandoff(),
+)
 
 STAGING_DIR = os.environ.get(
     "KITTLIBR_STAGING_DIR",
@@ -70,7 +108,11 @@ class LibrmanageHandler(BaseHTTPRequestHandler):
                 "anymd_daemon": ANYMD_URL,
                 "registered_subplugins": {
                     "acquisition": list(REGISTRY.acquisition_plugins.keys()),
-                    "scrapers": list(REGISTRY.scraper_plugins.keys())
+                    "scrapers": list(REGISTRY.scraper_plugins.keys()),
+                    "metadata_sources": list(REGISTRY.metadata_sources.keys()),
+                    "web_scrapers": list(REGISTRY.web_scrapers.keys()),
+                    "file_downloads": list(REGISTRY.file_download_plugins.keys()),
+                    "acquisition_handoffs": list(REGISTRY.acquisition_handoffs.keys()),
                 }
             })
         elif self.path == "/api/catalog":
@@ -82,9 +124,75 @@ class LibrmanageHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         length = int(self.headers.get("Content-Length", 0))
-        body = json.loads(self.rfile.read(length).decode("utf-8")) if length > 0 else {}
+        if length > 2_500_000:
+            self._send_json({"error": "Request body exceeds the 2.5 MB limit."}, status=413)
+            return
+        try:
+            body = json.loads(self.rfile.read(length).decode("utf-8")) if length > 0 else {}
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self._send_json({"error": "Request body must be valid JSON."}, status=400)
+            return
+        if not isinstance(body, dict):
+            self._send_json({"error": "Request body must be a JSON object."}, status=400)
+            return
 
-        if self.path == "/api/metadata/extract":
+        if self.path == "/api/metadata/search":
+            try:
+                results = REGISTRY.metadata_sources["openlibrary"].search(
+                    title=body.get("title", ""),
+                    author=body.get("author", ""),
+                    limit=body.get("limit", 10),
+                )
+                self._send_json({"success": True, "results": results, "source": "openlibrary"})
+            except ValueError as exc:
+                self._send_json({"error": str(exc)}, status=400)
+            except MetadataSourceError as exc:
+                self._send_json({"error": str(exc)}, status=502)
+
+        elif self.path == "/api/files/identify":
+            sample_hex = body.get("sampleHex", "")
+            if not isinstance(sample_hex, str) or len(sample_hex) > 1024 or len(sample_hex) % 2:
+                self._send_json({"error": "sampleHex must contain at most 512 bytes encoded as hex."}, status=400)
+                return
+            try:
+                sample = bytes.fromhex(sample_hex)
+                identity = identify_file(
+                    filename=body.get("fileName", ""),
+                    prefix=sample,
+                    size_bytes=int(body.get("sizeBytes", -1)),
+                    reported_mime=body.get("reportedMime", ""),
+                )
+                self._send_json({"success": True, "identity": identity})
+            except (TypeError, ValueError) as exc:
+                self._send_json({"error": str(exc)}, status=400)
+
+        elif self.path == "/api/opds/parse":
+            try:
+                entries = parse_opds_catalog(body.get("xml", ""))
+                self._send_json({"success": True, "results": entries, "total": len(entries)})
+            except ValueError as exc:
+                self._send_json({"error": str(exc)}, status=400)
+
+        elif self.path == "/api/metadata/rules/normalize":
+            try:
+                rules = normalize_webtoepub_metadata_rules(body.get("rules", {}))
+                self._send_json({"success": True, "rules": rules})
+            except ValueError as exc:
+                self._send_json({"error": str(exc)}, status=400)
+
+        elif self.path == "/api/metadata/rules/extract":
+            try:
+                rule = normalize_webtoepub_metadata_rules(body.get("rules", {}))
+                result = REGISTRY.web_scrapers["declarative_metadata"].extract_metadata(
+                    body.get("html", ""),
+                    body.get("pageUrl", ""),
+                    rule,
+                )
+                self._send_json({"success": True, "candidate": result})
+            except ValueError as exc:
+                self._send_json({"error": str(exc)}, status=400)
+
+        elif self.path == "/api/metadata/extract":
             file_path = body.get("filePath")
             meta = bridge.extract_embedded_metadata(file_path)
             self._send_json({"success": True, "metadata": meta})
@@ -152,6 +260,18 @@ class LibrmanageHandler(BaseHTTPRequestHandler):
             url = body.get("novelUrl", "")
             res = REGISTRY.scraper_plugins["librscrape"].scrape_and_package(url, STAGING_DIR)
             self._send_json({"success": True, "scraped": res})
+
+        elif self.path == "/api/acquisition/handoff/resolve":
+            try:
+                manifest = normalize_extension_manifest(body.get("manifest", {}))
+                plugin = REGISTRY.acquisition_handoffs.get(manifest["id"])
+                if plugin is None:
+                    self._send_json({"error": "Acquisition handoff extension is not registered."}, status=404)
+                    return
+                result = plugin.create_handoff(body.get("manifest", {}), body.get("platform", "web"))
+                self._send_json({"success": True, "handoff": result})
+            except ValueError as exc:
+                self._send_json({"error": str(exc)}, status=400)
 
         else:
             self._send_json({"error": "Endpoint not found"}, status=404)

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "public-domain-catalog",
+  "host": "books.example",
+  "metadataSelectors": {
+    "title": "h1.book-title",
+    "author": {
+      "selector": ".author-name"
+    },
+    "description": "meta[name=\"description\"]",
+    "cover": ".cover img"
+  }
+}

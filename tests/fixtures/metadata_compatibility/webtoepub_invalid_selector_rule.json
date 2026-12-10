@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "invalid-selector-rule",
+  "host": "books.example",
+  "metadataSelectors": {
+    "title": "h1:contains("
+  }
+}
